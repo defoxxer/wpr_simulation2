@@ -1,0 +1,34 @@
+<!--
+  Custom NavigateThroughPoses behavior tree.
+
+  Recovery policy:
+  1. Try normal multi-goal navigation with periodic replanning.
+  2. If navigation fails, spin 360 degrees and try navigation again.
+  3. If it still fails, clear local/global costmaps and try navigation again.
+  4. If it still fails after those two recovery attempts, report failure.
+-->
+<root main_tree_to_execute="MainTree">
+  <BehaviorTree ID="MainTree">
+    <RecoveryNode number_of_retries="2" name="NavigateThroughPosesSpinClearFail">
+      <PipelineSequence name="NavigateWithReplanning">
+        <RateController hz="0.333">
+          <ReactiveSequence>
+            <RemovePassedGoals input_goals="{goals}" output_goals="{goals}" radius="0.7"/>
+            <ComputePathThroughPoses goals="{goals}" path="{path}" planner_id="GridBased"/>
+          </ReactiveSequence>
+        </RateController>
+        <FollowPath path="{path}" controller_id="FollowPath"/>
+      </PipelineSequence>
+      <ReactiveFallback name="RecoveryFallback">
+        <GoalUpdated/>
+        <RoundRobin name="SpinThenClear">
+          <Spin name="Spin360" spin_dist="6.2831853" time_allowance="15"/>
+          <Sequence name="ClearCostmaps">
+            <ClearEntireCostmap name="ClearLocalCostmap" service_name="local_costmap/clear_entirely_local_costmap"/>
+            <ClearEntireCostmap name="ClearGlobalCostmap" service_name="global_costmap/clear_entirely_global_costmap"/>
+          </Sequence>
+        </RoundRobin>
+      </ReactiveFallback>
+    </RecoveryNode>
+  </BehaviorTree>
+</root>

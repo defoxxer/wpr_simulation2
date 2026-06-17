@@ -1,0 +1,31 @@
+<!--
+  Custom NavigateToPose behavior tree.
+
+  Recovery policy:
+  1. Try normal navigation with periodic replanning.
+  2. If navigation fails, spin 360 degrees and try navigation again.
+  3. If it still fails, clear local/global costmaps and try navigation again.
+  4. If it still fails after those two recovery attempts, report failure.
+-->
+<root main_tree_to_execute="MainTree">
+  <BehaviorTree ID="MainTree">
+    <RecoveryNode number_of_retries="2" name="NavigateSpinClearFail">
+      <PipelineSequence name="NavigateWithReplanning">
+        <RateController hz="1.0">
+          <ComputePathToPose goal="{goal}" path="{path}" planner_id="GridBased"/>
+        </RateController>
+        <FollowPath path="{path}" controller_id="FollowPath"/>
+      </PipelineSequence>
+      <ReactiveFallback name="RecoveryFallback">
+        <GoalUpdated/>
+        <RoundRobin name="SpinThenClear">
+          <Spin name="Spin360" spin_dist="6.2831853" time_allowance="15"/>
+          <Sequence name="ClearCostmaps">
+            <ClearEntireCostmap name="ClearLocalCostmap" service_name="local_costmap/clear_entirely_local_costmap"/>
+            <ClearEntireCostmap name="ClearGlobalCostmap" service_name="global_costmap/clear_entirely_global_costmap"/>
+          </Sequence>
+        </RoundRobin>
+      </ReactiveFallback>
+    </RecoveryNode>
+  </BehaviorTree>
+</root>
