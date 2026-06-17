@@ -121,7 +121,7 @@ controller_server:  # 控制器服务器，负责调用局部规划器并输出�
     progress_checker:  # 进度检查器，判断机器人是否长时间没有有效移动
       plugin: "nav2_controller::SimpleProgressChecker"  # 简单进度检查器插件
       required_movement_radius: 0.05  # 在允许时间内至少移动该距离，单位 m，否则认为没有进展
-      movement_time_allowance: 10.0  # 允许无明显移动持续的最长时间，单位 s
+      movement_time_allowance: 30.0  # 允许无明显移动持续的最长时间，单位 s
 
     #precise_goal_checker:  # 更精确目标检查器示例，当前注释禁用
     #  plugin: "nav2_controller::SimpleGoalChecker"  # 简单目标检查器插件
@@ -135,45 +135,12 @@ controller_server:  # 控制器服务器，负责调用局部规划器并输出�
       xy_goal_tolerance: 0.25  # 目标位置容差，机器人中心离目标小于该距离就算位置到达
       yaw_goal_tolerance: 0.1  # 目标朝向容差，单位 rad，越小最终朝向越严格
 
-    FollowPath:  # DWB 局部规划器配置，用来根据局部代价地图输出 cmd_vel
-      plugin: "dwb_core::DWBLocalPlanner"  # 使用 DWBLocalPlanner 作为局部规划器
-      debug_trajectory_details: True  # 是否输出轨迹评分调试信息，便于分析 DWB 选择速度的原因
-      min_vel_x: 0.0  # x 方向最小速度，0 表示不主动倒车
-      min_vel_y: 0.0  # y 方向最小速度，差速底盘不使用横向速度
-      max_vel_x: 0.35  # x 方向最大前进速度，单位 m/s
-      max_vel_y: 0.0  # y 方向最大速度，0 表示禁止横移
-      max_vel_theta: 1.5  # 最大角速度，单位 rad/s
-      min_speed_xy: 0.0  # 平面线速度最小值，0 允许机器人停下或慢速微调
-      max_speed_xy: 0.35  # 平面线速度最大值，通常与 max_vel_x 保持一致
-      min_speed_theta: 0.08  # 最小有效角速度，避免最后转向时角速度过小
-      acc_lim_x: 2.5  # x 方向最大加速度，单位 m/s^2
-      acc_lim_y: 0.0  # y 方向最大加速度，差速底盘为 0
-      acc_lim_theta: 4.0  # 最大角加速度，单位 rad/s^2
-      decel_lim_x: -2.5  # x 方向最大减速度，负数表示减速能力
-      decel_lim_y: 0.0  # y 方向最大减速度，差速底盘为 0
-      decel_lim_theta: -4.0  # 最大角减速度，负数表示角速度减速能力
-      vx_samples: 20  # x 方向速度采样数量，越大越细但计算量越高
-      vy_samples: 5  # y 方向速度采样数量，差速底盘虽然不横移但保留默认采样结构
-      vtheta_samples: 20  # 角速度采样数量，越大转向选择越细但计算量越高
-      sim_time: 1.7  # 每组速度向前仿真的时间长度，单位 s
-      linear_granularity: 0.05  # 轨迹线性采样间隔，单位 m
-      angular_granularity: 0.025  # 轨迹角度采样间隔，单位 rad
-      transform_tolerance: 0.2  # 局部规划器查询 TF 的时间容忍度
-      xy_goal_tolerance: 0.25  # DWB 内部使用的位置目标容差，通常与 GoalChecker 保持接近
-      trans_stopped_velocity: 0.05  # 线速度低于该值时认为机器人已停止平移，可进入最终旋转
-      short_circuit_trajectory_evaluation: True  # 轨迹评分时发现明显不合格可提前停止评分以节省计算
-      stateful: True  # DWB 在接近目标时保持状态信息，让最终阶段更稳定
-      critics: ["RotateToGoal", "Oscillation", "BaseObstacle", "GoalAlign", "PathAlign", "PathDist", "GoalDist"]  # DWB 轨迹评分器列表
-      BaseObstacle.scale: 0.02  # 障碍物评分权重，越大越远离障碍物
-      PathAlign.scale: 32.0  # 朝向全局路径方向的评分权重
-      PathAlign.forward_point_distance: 0.1  # PathAlign 在机器人前方取参考点的距离
-      GoalAlign.scale: 24.0  # 朝向目标方向的评分权重
-      GoalAlign.forward_point_distance: 0.1  # GoalAlign 在机器人前方取参考点的距离
-      PathDist.scale: 32.0  # 距离全局路径远近的评分权重
-      GoalDist.scale: 24.0  # 距离目标点远近的评分权重
-      RotateToGoal.scale: 16.0  # 接近目标后原地调整最终朝向的评分权重
-      RotateToGoal.slowing_factor: 2.0  # 接近目标旋转时的减速因子，越大越保守
-      RotateToGoal.lookahead_time: -1.0  # RotateToGoal 前瞻时间，-1 表示使用默认/特殊处理
+    # 注意：这里不再直接写 FollowPath 的具体局部控制器参数。
+    # navigation.launch.py 会根据启动参数 local_planner:=mppi 或 local_planner:=dwb，
+    # 把下面两个覆盖文件之一合并进本通用参数文件：
+    #   config/nav2_controller_mppi.yaml
+    #   config/nav2_controller_dwb.yaml
+    # 所以要调 MPPI/DWB 的速度、采样、critic 权重等参数，请去对应覆盖文件修改。
 
 local_costmap:  # 局部代价地图节点组，主要用于局部避障和局部规划
   local_costmap:  # local_costmap 具体节点命名空间
@@ -346,7 +313,7 @@ velocity_smoother:  # 速度平滑器，限制 cmd_vel 的加减速度变化
     scale_velocities: False  # 是否按比例缩放速度分量以满足限制
     feedback: "OPEN_LOOP"  # 使用开环速度反馈，不依赖实时里程计反馈修正
     max_velocity: [0.35, 0.0, 1.5]  # 最大速度 [vx, vy, vtheta]
-    min_velocity: [-0.35, 0.0, -1.5]  # 最小速度 [vx, vy, vtheta]，负 vx 允许倒车速度范围
+    min_velocity: [0.0, 0.0, -1.5]  # 最小速度 [vx, vy, vtheta]，具体控制器可通过覆盖文件改写
     max_accel: [2.5, 0.0, 4.0]  # 最大加速度 [x, y, theta]
     max_decel: [-2.5, 0.0, -4.0]  # 最大减速度 [x, y, theta]
     odom_topic: "/odom"  # 速度平滑器参考的里程计话题

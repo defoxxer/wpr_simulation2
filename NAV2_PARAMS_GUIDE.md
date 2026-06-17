@@ -51,6 +51,36 @@ DWB 轨迹评分权重：PathDist.scale、GoalDist.scale、RotateToGoal.scale
 
 注意：`rqt_reconfigure` 改的是当前运行中的参数，**不会自动保存到 YAML 文件**。所以它更适合用来试参数；真正想长期保留，还是要手动同步到 `nav2_params.yaml`。
 
+## 0.1 用启动参数切换局部控制器
+
+当前项目已经把局部控制器做成了启动参数开关。默认使用 MPPI：
+
+```bash
+ros2 launch wpr_simulation2 navigation.launch.py
+```
+
+等价于：
+
+```bash
+ros2 launch wpr_simulation2 navigation.launch.py local_planner:=mppi
+```
+
+如果想切回 DWB：
+
+```bash
+ros2 launch wpr_simulation2 navigation.launch.py local_planner:=dwb
+```
+
+相关配置文件：
+
+```text
+config/nav2_params.yaml              通用 Nav2 参数
+config/nav2_controller_mppi.yaml     MPPI 局部控制器覆盖参数
+config/nav2_controller_dwb.yaml      DWB 局部控制器覆盖参数
+```
+
+`navigation.launch.py` 会在启动时读取 `local_planner`，然后把通用参数和对应的控制器覆盖参数合并成一个临时 YAML 文件传给 Nav2。这样你就不用每次在同一个大 YAML 文件里手动复制/删除 DWB 或 MPPI 参数块。
+
 这份文档专门解释 `wpr_simulation2` 项目里的导航配置文件：
 
 ```text

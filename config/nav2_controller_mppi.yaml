@@ -1,0 +1,86 @@
+controller_server:  # Nav2 控制器服务器，本文件只覆盖局部控制器相关参数
+  ros__parameters:  # controller_server 的 ROS2 参数入口
+    progress_checker:  # 进度检查器覆盖项，用于配合 MPPI 最终微调
+      movement_time_allowance: 30.0  # 允许无明显位移的最长时间，单位 s，避免最终微调时过早触发恢复
+
+    FollowPath:  # 行为树中 controller_id="FollowPath" 对应的局部控制器配置
+      plugin: "nav2_mppi_controller::MPPIController"  # 使用 MPPI 优化控制器作为局部规划/控制器
+      time_steps: 56  # 每条候选轨迹预测的时间步数量
+      model_dt: 0.05  # 每个预测时间步的时间长度，单位 s；0.05 对应 20Hz 控制周期
+      batch_size: 1000  # 每次控制循环采样的候选轨迹数量，越大越平滑但越耗 CPU
+      iteration_count: 1  # 每个控制周期内优化迭代次数，实时导航通常保持 1
+      vx_std: 0.2  # 前进速度采样噪声标准差，越大越敢尝试不同前进速度
+      vy_std: 0.0  # 横向速度采样噪声标准差，差速底盘不能横移所以为 0
+      wz_std: 0.4  # 角速度采样噪声标准差，越大越敢尝试不同转向速度
+      vx_max: 0.35  # 最大前进速度，单位 m/s
+      vx_min: -0.1  # 最小 x 速度，负数允许轻微倒车，便于目标点附近“倒车入库”式调整
+      vy_max: 0.0  # 最大横向速度，差速底盘为 0
+      wz_max: 1.5  # 最大角速度，单位 rad/s
+      temperature: 0.3  # 代价转权重时的温度参数，越小越偏向最低代价轨迹
+      gamma: 0.015  # 控制能量惩罚系数，用于抑制速度指令剧烈变化
+      motion_model: "DiffDrive"  # 运动学模型，当前机器人按差速/非横移底盘处理
+      visualize: false  # 是否发布 MPPI 采样轨迹可视化，调试可开 true，正常运行建议 false
+      reset_period: 1.0  # 控制序列长时间未更新时的重置周期，单位 s
+      retry_attempt_limit: 1  # 本轮控制失败后的重试次数
+      regenerate_noises: false  # 是否每轮重新生成采样噪声，false 性能更稳定
+      prune_distance: 1.5  # 从全局路径中裁剪出机器人附近多长距离给 MPPI 使用，单位 m
+      TrajectoryVisualizer:  # MPPI 候选轨迹可视化参数，仅 visualize=true 时主要生效
+        trajectory_step: 5  # 可视化时每隔多少条候选轨迹显示一条
+        time_step: 3  # 可视化时每隔多少个预测点显示一个点
+      critics: ["ConstraintCritic", "CostCritic", "GoalCritic", "GoalAngleCritic", "PathAlignCritic", "PathFollowCritic", "PathAngleCritic", "PreferForwardCritic"]  # MPPI 轨迹评分器列表
+      ConstraintCritic:  # 约束评分器，惩罚违反速度/运动学约束的轨迹
+        enabled: true  # 启用约束评分器
+        cost_power: 1  # 代价指数，1 表示线性代价
+        cost_weight: 4.0  # 约束代价权重
+      CostCritic:  # 代价地图评分器，根据局部 costmap 惩罚靠近障碍物的轨迹
+        enabled: true  # 启用代价地图评分器
+        cost_power: 1  # 代价指数
+        cost_weight: 3.81  # 代价地图权重，越大越保守、越远离障碍物
+        critical_cost: 300.0  # 接近高代价区域时的临界代价值
+        consider_footprint: false  # 是否使用完整 footprint 碰撞检查；圆形 robot_radius 可先用 false
+        collision_cost: 1000000.0  # 轨迹碰撞时施加的极大惩罚
+        near_goal_distance: 1.0  # 离目标小于该距离后降低部分避障代价影响，便于贴近目标
+      GoalCritic:  # 目标距离评分器，鼓励轨迹终点靠近目标
+        enabled: true  # 启用目标距离评分器
+        cost_power: 1  # 代价指数
+        cost_weight: 5.0  # 目标距离权重
+        threshold_to_consider: 1.4  # 距离目标小于该值时重点考虑目标距离
+      GoalAngleCritic:  # 目标朝向评分器，负责最终姿态角度调整
+        enabled: true  # 启用目标朝向评分器
+        cost_power: 1  # 代价指数
+        cost_weight: 3.0  # 目标朝向权重
+        threshold_to_consider: 0.5  # 距离目标小于该值时开始重点考虑最终朝向
+      PathAlignCritic:  # 路径对齐评分器，鼓励候选轨迹贴近全局路径
+        enabled: true  # 启用路径对齐评分器
+        cost_power: 1  # 代价指数
+        cost_weight: 14.0  # 路径对齐权重，过大可能不愿意绕开临时障碍物
+        max_path_occupancy_ratio: 0.05  # 路径被障碍物占用比例超过该值时降低路径对齐要求
+        trajectory_point_step: 4  # 轨迹评分时每隔多少个点取样一次
+        threshold_to_consider: 0.5  # 接近目标后降低路径对齐影响
+        offset_from_furthest: 20  # 选择路径前瞻参考点的偏移量
+        use_path_orientations: false  # 是否使用全局路径自带朝向进行对齐
+      PathFollowCritic:  # 路径前进评分器，鼓励机器人沿路径向前推进
+        enabled: true  # 启用路径前进评分器
+        cost_power: 1  # 代价指数
+        cost_weight: 5.0  # 路径前进权重
+        offset_from_furthest: 5  # 路径前瞻参考点偏移量
+        threshold_to_consider: 1.4  # 距离目标较远时重点推动沿路径前进
+      PathAngleCritic:  # 路径角度评分器，鼓励机器人朝向与路径方向一致
+        enabled: true  # 启用路径角度评分器
+        cost_power: 1  # 代价指数
+        cost_weight: 2.0  # 路径角度权重
+        offset_from_furthest: 4  # 路径角度参考点偏移量
+        threshold_to_consider: 0.5  # 接近目标后降低路径角度影响
+        max_angle_to_furthest: 1.0  # 与前瞻点方向夹角超过该值时施加更高代价
+      PreferForwardCritic:  # 前进偏好评分器，允许倒车但不鼓励长时间倒车
+        enabled: true  # 启用前进偏好评分器
+        cost_power: 1  # 代价指数
+        cost_weight: 5.0  # 前进偏好权重，越大越不喜欢倒车
+        threshold_to_consider: 0.5  # 接近目标后降低前进偏好影响，方便最终微调
+
+velocity_smoother:  # 速度平滑器覆盖项，需要与 MPPI 的速度范围保持一致
+  ros__parameters:  # velocity_smoother 的 ROS2 参数入口
+    max_velocity: [0.35, 0.0, 1.5]  # 最大速度 [vx, vy, vtheta]
+    min_velocity: [-0.1, 0.0, -1.5]  # 最小速度 [vx, vy, vtheta]，允许轻微倒车
+    max_accel: [2.5, 0.0, 4.0]  # 最大加速度 [x, y, theta]
+    max_decel: [-2.5, 0.0, -4.0]  # 最大减速度 [x, y, theta]

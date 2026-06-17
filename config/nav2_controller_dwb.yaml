@@ -1,0 +1,51 @@
+controller_server:  # Nav2 控制器服务器，本文件只覆盖局部控制器相关参数
+  ros__parameters:  # controller_server 的 ROS2 参数入口
+    progress_checker:  # 进度检查器覆盖项，用于避免目标附近微调时过早失败
+      movement_time_allowance: 30.0  # 允许无明显位移的最长时间，单位 s
+
+    FollowPath:  # 行为树中 controller_id="FollowPath" 对应的局部控制器配置
+      plugin: "dwb_core::DWBLocalPlanner"  # 使用 DWB 局部规划器
+      debug_trajectory_details: True  # 输出 DWB 轨迹评分细节，便于学习和调参
+      min_vel_x: -0.1  # x 方向最小速度，0 表示不主动倒车
+      min_vel_y: 0.0  # y 方向最小速度，差速底盘不横移
+      max_vel_x: 0.35  # x 方向最大前进速度，单位 m/s
+      max_vel_y: 0.0  # y 方向最大速度，差速底盘设为 0
+      max_vel_theta: 1.5  # 最大角速度，单位 rad/s
+      min_speed_xy: 0.0  # 平面线速度最小值，0 允许停下或慢速微调
+      max_speed_xy: 0.35  # 平面线速度最大值，通常与 max_vel_x 保持一致
+      min_speed_theta: 0.2  # 最小有效角速度，避免最终转向阶段太慢
+      acc_lim_x: 2.5  # x 方向最大加速度，单位 m/s^2
+      acc_lim_y: 0.0  # y 方向最大加速度，差速底盘为 0
+      acc_lim_theta: 4.0  # 最大角加速度，单位 rad/s^2
+      decel_lim_x: -2.5  # x 方向最大减速度，负数表示减速能力
+      decel_lim_y: 0.0  # y 方向最大减速度，差速底盘为 0
+      decel_lim_theta: -4.0  # 最大角减速度，负数表示角速度减速能力
+      vx_samples: 20  # x 方向速度采样数量，越大选择越细但计算量越高
+      vy_samples: 5  # y 方向速度采样数量，差速底盘实际不会横移
+      vtheta_samples: 20  # 角速度采样数量
+      sim_time: 1.7  # 每组速度向前仿真的时间长度，单位 s
+      linear_granularity: 0.05  # 轨迹线性采样间隔，单位 m
+      angular_granularity: 0.025  # 轨迹角度采样间隔，单位 rad
+      transform_tolerance: 0.2  # 查询 TF 的时间容忍度
+      xy_goal_tolerance: 0.25  # DWB 内部使用的位置目标容差，单位 m
+      trans_stopped_velocity: 0.05  # 线速度低于该值时认为已停止平移，可进入最终转向
+      short_circuit_trajectory_evaluation: True  # 轨迹评分时可提前淘汰明显不合格轨迹，节省计算
+      stateful: True  # 保持 DWB 接近目标时的内部状态，让最终阶段更稳定
+      critics: ["RotateToGoal", "Oscillation", "BaseObstacle", "GoalAlign", "PathAlign", "PathDist", "GoalDist"]  # DWB 轨迹评分器列表
+      BaseObstacle.scale: 0.02  # 障碍物评分权重，越大越远离障碍物
+      PathAlign.scale: 32.0  # 朝向全局路径方向的评分权重
+      PathAlign.forward_point_distance: 0.1  # PathAlign 在机器人前方取参考点的距离
+      GoalAlign.scale: 24.0  # 朝向目标方向的评分权重
+      GoalAlign.forward_point_distance: 0.1  # GoalAlign 在机器人前方取参考点的距离
+      PathDist.scale: 32.0  # 距离全局路径远近的评分权重
+      GoalDist.scale: 24.0  # 距离目标点远近的评分权重
+      RotateToGoal.scale: 16.0  # 接近目标后调整最终朝向的评分权重
+      RotateToGoal.slowing_factor: 0.5  # 接近目标旋转时的减速因子，越大越保守
+      RotateToGoal.lookahead_time: -1.0  # RotateToGoal 前瞻时间，-1 表示使用默认/特殊处理
+
+velocity_smoother:  # 速度平滑器覆盖项，需要与 DWB 的速度范围保持一致
+  ros__parameters:  # velocity_smoother 的 ROS2 参数入口
+    max_velocity: [0.35, 0.0, 1.5]  # 最大速度 [vx, vy, vtheta]
+    min_velocity: [-0.1, 0.0, -1.5]  # 最小速度 [vx, vy, vtheta]，x 为 0 表示不输出倒车速度
+    max_accel: [2.5, 0.0, 4.0]  # 最大加速度 [x, y, theta]
+    max_decel: [-2.5, 0.0, -4.0]  # 最大减速度 [x, y, theta]
