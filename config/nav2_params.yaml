@@ -1,357 +1,355 @@
-amcl:
-  ros__parameters:
-    use_sim_time: True
-    alpha1: 0.2
-    alpha2: 0.2
-    alpha3: 0.2
-    alpha4: 0.2
-    alpha5: 0.2
-    base_frame_id: "base_footprint"
-    beam_skip_distance: 0.5
-    beam_skip_error_threshold: 0.9
-    beam_skip_threshold: 0.3
-    do_beamskip: false
-    global_frame_id: "map"
-    lambda_short: 0.1
-    laser_likelihood_max_dist: 2.0
-    laser_max_range: 100.0
-    laser_min_range: -1.0
-    laser_model_type: "likelihood_field"
-    max_beams: 60
-    max_particles: 2000
-    min_particles: 500
-    odom_frame_id: "odom"
-    pf_err: 0.05
-    pf_z: 0.99
-    recovery_alpha_fast: 0.0
-    recovery_alpha_slow: 0.0
-    resample_interval: 1
-    robot_model_type: "nav2_amcl::OmniMotionModel"
-    save_pose_rate: 0.5
-    sigma_hit: 0.2
-    tf_broadcast: true
-    transform_tolerance: 1.0
-    update_min_a: 0.2
-    update_min_d: 0.25
-    z_hit: 0.5
-    z_max: 0.05
-    z_rand: 0.5
-    z_short: 0.05
-    scan_topic: "/scan"
+amcl:  # AMCL 自适应蒙特卡洛定位节点，用激光雷达和地图估计机器人在 map 中的位置
+  ros__parameters:  # AMCL 节点的 ROS2 参数入口
+    use_sim_time: True  # 使用 Gazebo/仿真时间，而不是电脑真实时间
+    alpha1: 0.2  # 旋转运动对旋转里程计误差的影响系数，值越大表示旋转误差越不可信
+    alpha2: 0.2  # 平移运动对旋转里程计误差的影响系数，描述直走时角度漂移的不确定性
+    alpha3: 0.2  # 平移运动对平移里程计误差的影响系数，描述直走距离误差
+    alpha4: 0.2  # 旋转运动对平移里程计误差的影响系数，描述转弯时位置漂移
+    alpha5: 0.2  # 全向运动模型额外使用的运动噪声参数，适配可横移/全向底盘
+    base_frame_id: "base_footprint"  # AMCL 认为的机器人底盘坐标系，通常是贴地的 base_footprint
+    beam_skip_distance: 0.5  # 启用 beam skip 时，判断激光束与地图不匹配的距离阈值
+    beam_skip_error_threshold: 0.9  # beam skip 失败比例过高时放弃跳束机制的阈值
+    beam_skip_threshold: 0.3  # 超过该比例的粒子认为某束激光不匹配时，可能跳过该束
+    do_beamskip: false  # 是否启用激光束跳过机制，false 表示所有激光束都参与定位评分
+    global_frame_id: "map"  # 定位结果所在的全局坐标系，一般是 map
+    lambda_short: 0.1  # 激光模型中 short reading 的指数分布参数，用于处理意外近距离障碍物
+    laser_likelihood_max_dist: 2.0  # likelihood_field 模型中障碍物影响的最大距离
+    laser_max_range: 100.0  # AMCL 使用激光数据的最大距离，超过该距离的读数会被限制或忽略
+    laser_min_range: -1.0  # AMCL 使用激光数据的最小距离，-1 通常表示使用传感器消息自身的最小值
+    laser_model_type: "likelihood_field"  # 激光观测模型，likelihood_field 是 Nav2 常用定位模型
+    max_beams: 60  # 每帧激光最多抽取多少束参与定位，越大越准但计算量越高
+    max_particles: 2000  # 粒子滤波器最多粒子数，越大定位更稳但更耗 CPU
+    min_particles: 500  # 粒子滤波器最少粒子数，定位收敛后也至少保留这么多粒子
+    odom_frame_id: "odom"  # 里程计坐标系，AMCL 会发布 map 到 odom 的修正关系
+    pf_err: 0.05  # KLD 采样误差上限，影响粒子数自适应调整
+    pf_z: 0.99  # KLD 采样置信度，越大越保守，可能需要更多粒子
+    recovery_alpha_fast: 0.0  # AMCL 快速平均权重恢复参数，0 表示关闭相关恢复机制
+    recovery_alpha_slow: 0.0  # AMCL 慢速平均权重恢复参数，0 表示关闭相关恢复机制
+    resample_interval: 1  # 每隔多少次更新重采样一次粒子，1 表示每次都重采样
+    robot_model_type: "nav2_amcl::OmniMotionModel"  # 机器人运动模型，OmniMotionModel 适合全向底盘
+    save_pose_rate: 0.5  # 保存 AMCL 位姿的频率，单位 Hz
+    sigma_hit: 0.2  # 激光命中模型的高斯标准差，越小表示越相信地图匹配精度
+    tf_broadcast: true  # 是否发布 map->odom 的 TF 变换
+    transform_tolerance: 1.0  # TF 时间容忍度，允许使用稍微延迟的变换
+    update_min_a: 0.2  # 机器人旋转超过该角度后触发一次 AMCL 更新，单位 rad
+    update_min_d: 0.25  # 机器人平移超过该距离后触发一次 AMCL 更新，单位 m
+    z_hit: 0.5  # 激光模型中“正确命中地图障碍物”的权重
+    z_max: 0.05  # 激光模型中“读到最大距离”的权重
+    z_rand: 0.5  # 激光模型中“随机噪声读数”的权重
+    z_short: 0.05  # 激光模型中“意外短读数”的权重
+    scan_topic: "/scan"  # AMCL 订阅的激光雷达话题
 
-bt_navigator:
-  ros__parameters:
-    use_sim_time: True
-    global_frame: "map"
-    robot_base_frame: "base_link"
-    odom_topic: "/odom"
-    bt_loop_duration: 10
-    always_reload_bt_xml: True
-    default_server_timeout: 20
-    default_nav_to_pose_bt_xml: "$(find-pkg-share wpr_simulation2)/config/nav_to_pose_spin_clear_fail.xml"
-    default_nav_through_poses_bt_xml: "$(find-pkg-share wpr_simulation2)/config/nav_through_poses_spin_clear_fail.xml"
-    plugin_lib_names:
-    - nav2_compute_path_to_pose_action_bt_node
-    - nav2_compute_path_through_poses_action_bt_node
-    - nav2_smooth_path_action_bt_node
-    - nav2_follow_path_action_bt_node
-    - nav2_spin_action_bt_node
-    - nav2_wait_action_bt_node
-    - nav2_assisted_teleop_action_bt_node
-    - nav2_back_up_action_bt_node
-    - nav2_drive_on_heading_bt_node
-    - nav2_clear_costmap_service_bt_node
-    - nav2_is_stuck_condition_bt_node
-    - nav2_goal_reached_condition_bt_node
-    - nav2_goal_updated_condition_bt_node
-    - nav2_globally_updated_goal_condition_bt_node
-    - nav2_is_path_valid_condition_bt_node
-    - nav2_initial_pose_received_condition_bt_node
-    - nav2_reinitialize_global_localization_service_bt_node
-    - nav2_rate_controller_bt_node
-    - nav2_distance_controller_bt_node
-    - nav2_speed_controller_bt_node
-    - nav2_truncate_path_action_bt_node
-    - nav2_truncate_path_local_action_bt_node
-    - nav2_goal_updater_node_bt_node
-    - nav2_recovery_node_bt_node
-    - nav2_pipeline_sequence_bt_node
-    - nav2_round_robin_node_bt_node
-    - nav2_transform_available_condition_bt_node
-    - nav2_time_expired_condition_bt_node
-    - nav2_path_expiring_timer_condition
-    - nav2_distance_traveled_condition_bt_node
-    - nav2_single_trigger_bt_node
-    - nav2_goal_updated_controller_bt_node
-    - nav2_is_battery_low_condition_bt_node
-    - nav2_navigate_through_poses_action_bt_node
-    - nav2_navigate_to_pose_action_bt_node
-    - nav2_remove_passed_goals_action_bt_node
-    - nav2_planner_selector_bt_node
-    - nav2_controller_selector_bt_node
-    - nav2_goal_checker_selector_bt_node
-    - nav2_controller_cancel_bt_node
-    - nav2_path_longer_on_approach_bt_node
-    - nav2_wait_cancel_bt_node
-    - nav2_spin_cancel_bt_node
-    - nav2_back_up_cancel_bt_node
-    - nav2_assisted_teleop_cancel_bt_node
-    - nav2_drive_on_heading_cancel_bt_node
+bt_navigator:  # 行为树导航节点，负责组织规划、控制和恢复行为
+  ros__parameters:  # bt_navigator 节点的 ROS2 参数入口
+    use_sim_time: True  # 使用仿真时间
+    global_frame: "map"  # 导航使用的全局坐标系
+    robot_base_frame: "base_link"  # 导航使用的机器人底盘坐标系
+    odom_topic: "/odom"  # 行为树导航使用的里程计话题
+    bt_loop_duration: 10  # 行为树 tick 周期，单位 ms，数值越小循环越快
+    always_reload_bt_xml: True  # 每次导航任务都重新加载行为树 XML，方便修改 XML 后重启测试
+    default_server_timeout: 20  # 调用 Nav2 action/service 的默认等待超时时间
+    default_nav_to_pose_bt_xml: "$(find-pkg-share wpr_simulation2)/config/nav_to_pose_spin_clear_fail.xml"  # 单目标导航使用的自定义行为树 XML
+    default_nav_through_poses_bt_xml: "$(find-pkg-share wpr_simulation2)/config/nav_through_poses_spin_clear_fail.xml"  # 多目标导航使用的自定义行为树 XML
+    plugin_lib_names:  # 行为树可用节点插件列表，XML 中用到的 BT 节点需要在这里加载
+    - nav2_compute_path_to_pose_action_bt_node  # 计算单个目标点全局路径的行为树动作节点
+    - nav2_compute_path_through_poses_action_bt_node  # 计算经过多个目标点路径的行为树动作节点
+    - nav2_smooth_path_action_bt_node  # 路径平滑行为树动作节点
+    - nav2_follow_path_action_bt_node  # 调用 controller_server 跟随路径的行为树动作节点
+    - nav2_spin_action_bt_node  # 原地旋转恢复行为节点
+    - nav2_wait_action_bt_node  # 等待恢复行为节点
+    - nav2_assisted_teleop_action_bt_node  # 辅助遥操作行为节点
+    - nav2_back_up_action_bt_node  # 后退恢复行为节点
+    - nav2_drive_on_heading_bt_node  # 按指定方向直行的行为节点
+    - nav2_clear_costmap_service_bt_node  # 清空代价地图的服务调用节点
+    - nav2_is_stuck_condition_bt_node  # 判断机器人是否卡住的条件节点
+    - nav2_goal_reached_condition_bt_node  # 判断目标是否到达的条件节点
+    - nav2_goal_updated_condition_bt_node  # 判断目标是否被更新的条件节点
+    - nav2_globally_updated_goal_condition_bt_node  # 判断全局目标是否更新的条件节点
+    - nav2_is_path_valid_condition_bt_node  # 判断当前路径是否仍然有效的条件节点
+    - nav2_initial_pose_received_condition_bt_node  # 判断是否收到初始位姿的条件节点
+    - nav2_reinitialize_global_localization_service_bt_node  # 重新初始化全局定位的服务节点
+    - nav2_rate_controller_bt_node  # 控制子树执行频率的装饰节点
+    - nav2_distance_controller_bt_node  # 按移动距离控制子树执行的装饰节点
+    - nav2_speed_controller_bt_node  # 按机器人速度控制子树执行的装饰节点
+    - nav2_truncate_path_action_bt_node  # 截断全局路径的行为树节点
+    - nav2_truncate_path_local_action_bt_node  # 根据局部范围截断路径的行为树节点
+    - nav2_goal_updater_node_bt_node  # 更新目标位姿的行为树节点
+    - nav2_recovery_node_bt_node  # 恢复控制节点，子节点失败后执行恢复分支
+    - nav2_pipeline_sequence_bt_node  # 管线顺序节点，可让规划和控制并行式衔接
+    - nav2_round_robin_node_bt_node  # 轮流执行多个恢复行为的控制节点
+    - nav2_transform_available_condition_bt_node  # 检查 TF 是否可用的条件节点
+    - nav2_time_expired_condition_bt_node  # 检查时间是否超时的条件节点
+    - nav2_path_expiring_timer_condition  # 检查路径是否过期的条件节点
+    - nav2_distance_traveled_condition_bt_node  # 检查机器人是否移动了指定距离的条件节点
+    - nav2_single_trigger_bt_node  # 只触发一次子树的装饰节点
+    - nav2_goal_updated_controller_bt_node  # 控制阶段检测目标更新的节点
+    - nav2_is_battery_low_condition_bt_node  # 检查电池是否低电量的条件节点
+    - nav2_navigate_through_poses_action_bt_node  # 多目标导航 action 节点
+    - nav2_navigate_to_pose_action_bt_node  # 单目标导航 action 节点
+    - nav2_remove_passed_goals_action_bt_node  # 多目标导航中移除已通过目标点的节点
+    - nav2_planner_selector_bt_node  # 选择全局规划器的行为树节点
+    - nav2_controller_selector_bt_node  # 选择局部控制器的行为树节点
+    - nav2_goal_checker_selector_bt_node  # 选择目标检查器的行为树节点
+    - nav2_controller_cancel_bt_node  # 取消控制器 action 的节点
+    - nav2_path_longer_on_approach_bt_node  # 接近目标时检测路径是否异常变长的条件节点
+    - nav2_wait_cancel_bt_node  # 取消等待行为的节点
+    - nav2_spin_cancel_bt_node  # 取消旋转行为的节点
+    - nav2_back_up_cancel_bt_node  # 取消后退行为的节点
+    - nav2_assisted_teleop_cancel_bt_node  # 取消辅助遥操作行为的节点
+    - nav2_drive_on_heading_cancel_bt_node  # 取消按方向直行行为的节点
 
-bt_navigator_navigate_through_poses_rclcpp_node:
-  ros__parameters:
-    use_sim_time: True
+bt_navigator_navigate_through_poses_rclcpp_node:  # 多目标导航行为树内部使用的 rclcpp 辅助节点
+  ros__parameters:  # 辅助节点参数入口
+    use_sim_time: True  # 使用仿真时间
 
-bt_navigator_navigate_to_pose_rclcpp_node:
-  ros__parameters:
-    use_sim_time: True
+bt_navigator_navigate_to_pose_rclcpp_node:  # 单目标导航行为树内部使用的 rclcpp 辅助节点
+  ros__parameters:  # 辅助节点参数入口
+    use_sim_time: True  # 使用仿真时间
 
-controller_server:
-  ros__parameters:
-    use_sim_time: True
-    controller_frequency: 20.0
-    min_x_velocity_threshold: 0.001
-    min_y_velocity_threshold: 0.5
-    min_theta_velocity_threshold: 0.001
-    failure_tolerance: 0.3
-    progress_checker_plugin: "progress_checker"
-    goal_checker_plugins: ["general_goal_checker"] # "precise_goal_checker"
-    controller_plugins: ["FollowPath"]
+controller_server:  # 控制器服务器，负责调用局部规划器并输出速度指令
+  ros__parameters:  # controller_server 节点的 ROS2 参数入口
+    use_sim_time: True  # 使用仿真时间
+    controller_frequency: 20.0  # 控制器循环频率，单位 Hz，决定计算 cmd_vel 的频率
+    min_x_velocity_threshold: 0.001  # x 方向速度小于该值时视为 0，过滤很小的速度噪声
+    min_y_velocity_threshold: 0.5  # y 方向速度小于该值时视为 0，这里机器人不横移所以设得较大
+    min_theta_velocity_threshold: 0.001  # 角速度小于该值时视为 0
+    failure_tolerance: 0.3  # 局部控制失败后允许短时间容忍的时长，超过后 action 失败
+    progress_checker_plugin: "progress_checker"  # 使用名为 progress_checker 的进度检查插件配置
+    goal_checker_plugins: ["general_goal_checker"]  # 使用 general_goal_checker 判断是否到达目标
+    controller_plugins: ["FollowPath"]  # 使用 FollowPath 这个局部规划器配置来跟随路径
 
-    # Progress checker parameters
-    progress_checker:
-      plugin: "nav2_controller::SimpleProgressChecker"
-      required_movement_radius: 0.05
-      movement_time_allowance: 10.0
-    # Goal checker parameters
-    #precise_goal_checker:
-    #  plugin: "nav2_controller::SimpleGoalChecker"
-    #  xy_goal_tolerance: 0.25
-    #  yaw_goal_tolerance: 0.25
-    #  stateful: True
-    general_goal_checker:
-      stateful: True
-      plugin: "nav2_controller::SimpleGoalChecker"
-      xy_goal_tolerance: 0.25
-      yaw_goal_tolerance: 0.1
-    # DWB parameters
-    FollowPath:
-      plugin: "dwb_core::DWBLocalPlanner"
-      debug_trajectory_details: True
-      min_vel_x: 0.0
-      min_vel_y: 0.0
-      max_vel_x: 0.35
-      max_vel_y: 0.0
-      max_vel_theta: 1.5
-      min_speed_xy: 0.0
-      max_speed_xy: 0.35
-      min_speed_theta: 0.08
-      acc_lim_x: 2.5
-      acc_lim_y: 0.0
-      acc_lim_theta: 4.0
-      decel_lim_x: -2.5
-      decel_lim_y: 0.0
-      decel_lim_theta: -4.0
-      vx_samples: 20
-      vy_samples: 5
-      vtheta_samples: 20
-      sim_time: 1.7
-      linear_granularity: 0.05
-      angular_granularity: 0.025
-      transform_tolerance: 0.2
-      xy_goal_tolerance: 0.25
-      trans_stopped_velocity: 0.05
-      short_circuit_trajectory_evaluation: True
-      stateful: True
-      critics: ["RotateToGoal", "Oscillation", "BaseObstacle", "GoalAlign", "PathAlign", "PathDist", "GoalDist"]
-      BaseObstacle.scale: 0.02
-      PathAlign.scale: 32.0
-      PathAlign.forward_point_distance: 0.1
-      GoalAlign.scale: 24.0
-      GoalAlign.forward_point_distance: 0.1
-      PathDist.scale: 32.0
-      GoalDist.scale: 24.0
-      RotateToGoal.scale: 16.0
-      RotateToGoal.slowing_factor: 2.0
-      RotateToGoal.lookahead_time: -1.0
+    progress_checker:  # 进度检查器，判断机器人是否长时间没有有效移动
+      plugin: "nav2_controller::SimpleProgressChecker"  # 简单进度检查器插件
+      required_movement_radius: 0.05  # 在允许时间内至少移动该距离，单位 m，否则认为没有进展
+      movement_time_allowance: 10.0  # 允许无明显移动持续的最长时间，单位 s
 
-local_costmap:
-  local_costmap:
-    ros__parameters:
-      update_frequency: 5.0
-      publish_frequency: 2.0
-      global_frame: "odom"
-      robot_base_frame: "base_link"
-      use_sim_time: True
-      rolling_window: true
-      width: 3
-      height: 3
-      resolution: 0.05
-      robot_radius: 0.22
-      plugins: ["voxel_layer", "inflation_layer"]
-      inflation_layer:
-        plugin: "nav2_costmap_2d::InflationLayer"
-        cost_scaling_factor: 3.0
-        inflation_radius: 0.55
-      voxel_layer:
-        plugin: "nav2_costmap_2d::VoxelLayer"
-        enabled: True
-        publish_voxel_map: True
-        origin_z: 0.0
-        z_resolution: 0.05
-        z_voxels: 16
-        max_obstacle_height: 2.0
-        mark_threshold: 0
-        observation_sources: scan
-        scan:
-          topic: "/scan"
-          max_obstacle_height: 2.0
-          clearing: True
-          marking: True
-          data_type: "LaserScan"
-          raytrace_max_range: 3.0
-          raytrace_min_range: 0.0
-          obstacle_max_range: 2.5
-          obstacle_min_range: 0.0
-        # head_kinect2:
-        #   topic: "/kinect2/sd/points"
-        #   sensor_frame: "kinect2_ir_optical_frame"
-        #   max_obstacle_height: 1.6
-        #   min_obstacle_height: 0.3
-        #   clearing: False
-        #   marking: True
-        #   data_type: "PointCloud2"
-        #   raytrace_max_range: 3.0
-        #   raytrace_min_range: 0.0
-        #   obstacle_max_range: 2.5
-        #   obstacle_min_range: 0.0
-      static_layer:
-        plugin: "nav2_costmap_2d::StaticLayer"
-        map_subscribe_transient_local: True
-      always_send_full_costmap: True
+    #precise_goal_checker:  # 更精确目标检查器示例，当前注释禁用
+    #  plugin: "nav2_controller::SimpleGoalChecker"  # 简单目标检查器插件
+    #  xy_goal_tolerance: 0.25  # 位置到达容差，单位 m
+    #  yaw_goal_tolerance: 0.25  # 朝向到达容差，单位 rad
+    #  stateful: True  # 进入位置容差后保持位置到达状态，只继续检查朝向
 
-global_costmap:
-  global_costmap:
-    ros__parameters:
-      update_frequency: 1.0
-      publish_frequency: 1.0
-      global_frame: "map"
-      robot_base_frame: "base_link"
-      use_sim_time: True
-      robot_radius: 0.22
-      resolution: 0.05
-      track_unknown_space: true
-      plugins: ["static_layer", "obstacle_layer", "inflation_layer"]
-      obstacle_layer:
-        plugin: "nav2_costmap_2d::ObstacleLayer"
-        enabled: True
-        observation_sources: scan
-        scan:
-          topic: "/scan"
-          max_obstacle_height: 2.0
-          clearing: True
-          marking: True
-          data_type: "LaserScan"
-          raytrace_max_range: 3.0
-          raytrace_min_range: 0.0
-          obstacle_max_range: 2.5
-          obstacle_min_range: 0.0
-      static_layer:
-        plugin: "nav2_costmap_2d::StaticLayer"
-        map_subscribe_transient_local: True
-      inflation_layer:
-        plugin: "nav2_costmap_2d::InflationLayer"
-        cost_scaling_factor: 3.0
-        inflation_radius: 0.55
-      always_send_full_costmap: True
+    general_goal_checker:  # 当前实际使用的目标检查器配置
+      stateful: True  # 进入 xy 容差后锁定位置已到达状态，主要继续调整 yaw
+      plugin: "nav2_controller::SimpleGoalChecker"  # 简单目标检查器插件
+      xy_goal_tolerance: 0.25  # 目标位置容差，机器人中心离目标小于该距离就算位置到达
+      yaw_goal_tolerance: 0.1  # 目标朝向容差，单位 rad，越小最终朝向越严格
 
-map_server:
-  ros__parameters:
-    use_sim_time: True
-    # Overridden in launch by the "map" launch configuration or provided default value.
-    # To use in yaml, provide full path to map below.
-    yaml_filename: ""
+    FollowPath:  # DWB 局部规划器配置，用来根据局部代价地图输出 cmd_vel
+      plugin: "dwb_core::DWBLocalPlanner"  # 使用 DWBLocalPlanner 作为局部规划器
+      debug_trajectory_details: True  # 是否输出轨迹评分调试信息，便于分析 DWB 选择速度的原因
+      min_vel_x: 0.0  # x 方向最小速度，0 表示不主动倒车
+      min_vel_y: 0.0  # y 方向最小速度，差速底盘不使用横向速度
+      max_vel_x: 0.35  # x 方向最大前进速度，单位 m/s
+      max_vel_y: 0.0  # y 方向最大速度，0 表示禁止横移
+      max_vel_theta: 1.5  # 最大角速度，单位 rad/s
+      min_speed_xy: 0.0  # 平面线速度最小值，0 允许机器人停下或慢速微调
+      max_speed_xy: 0.35  # 平面线速度最大值，通常与 max_vel_x 保持一致
+      min_speed_theta: 0.08  # 最小有效角速度，避免最后转向时角速度过小
+      acc_lim_x: 2.5  # x 方向最大加速度，单位 m/s^2
+      acc_lim_y: 0.0  # y 方向最大加速度，差速底盘为 0
+      acc_lim_theta: 4.0  # 最大角加速度，单位 rad/s^2
+      decel_lim_x: -2.5  # x 方向最大减速度，负数表示减速能力
+      decel_lim_y: 0.0  # y 方向最大减速度，差速底盘为 0
+      decel_lim_theta: -4.0  # 最大角减速度，负数表示角速度减速能力
+      vx_samples: 20  # x 方向速度采样数量，越大越细但计算量越高
+      vy_samples: 5  # y 方向速度采样数量，差速底盘虽然不横移但保留默认采样结构
+      vtheta_samples: 20  # 角速度采样数量，越大转向选择越细但计算量越高
+      sim_time: 1.7  # 每组速度向前仿真的时间长度，单位 s
+      linear_granularity: 0.05  # 轨迹线性采样间隔，单位 m
+      angular_granularity: 0.025  # 轨迹角度采样间隔，单位 rad
+      transform_tolerance: 0.2  # 局部规划器查询 TF 的时间容忍度
+      xy_goal_tolerance: 0.25  # DWB 内部使用的位置目标容差，通常与 GoalChecker 保持接近
+      trans_stopped_velocity: 0.05  # 线速度低于该值时认为机器人已停止平移，可进入最终旋转
+      short_circuit_trajectory_evaluation: True  # 轨迹评分时发现明显不合格可提前停止评分以节省计算
+      stateful: True  # DWB 在接近目标时保持状态信息，让最终阶段更稳定
+      critics: ["RotateToGoal", "Oscillation", "BaseObstacle", "GoalAlign", "PathAlign", "PathDist", "GoalDist"]  # DWB 轨迹评分器列表
+      BaseObstacle.scale: 0.02  # 障碍物评分权重，越大越远离障碍物
+      PathAlign.scale: 32.0  # 朝向全局路径方向的评分权重
+      PathAlign.forward_point_distance: 0.1  # PathAlign 在机器人前方取参考点的距离
+      GoalAlign.scale: 24.0  # 朝向目标方向的评分权重
+      GoalAlign.forward_point_distance: 0.1  # GoalAlign 在机器人前方取参考点的距离
+      PathDist.scale: 32.0  # 距离全局路径远近的评分权重
+      GoalDist.scale: 24.0  # 距离目标点远近的评分权重
+      RotateToGoal.scale: 16.0  # 接近目标后原地调整最终朝向的评分权重
+      RotateToGoal.slowing_factor: 2.0  # 接近目标旋转时的减速因子，越大越保守
+      RotateToGoal.lookahead_time: -1.0  # RotateToGoal 前瞻时间，-1 表示使用默认/特殊处理
 
-map_saver:
-  ros__parameters:
-    use_sim_time: True
-    save_map_timeout: 5.0
-    free_thresh_default: 0.25
-    occupied_thresh_default: 0.65
-    map_subscribe_transient_local: True
+local_costmap:  # 局部代价地图节点组，主要用于局部避障和局部规划
+  local_costmap:  # local_costmap 具体节点命名空间
+    ros__parameters:  # local_costmap 参数入口
+      update_frequency: 5.0  # 局部代价地图更新频率，单位 Hz
+      publish_frequency: 2.0  # 局部代价地图发布频率，单位 Hz，影响 RViz 显示刷新
+      global_frame: "odom"  # 局部代价地图所在坐标系，通常用 odom 保持局部连续性
+      robot_base_frame: "base_link"  # 机器人底盘坐标系
+      use_sim_time: True  # 使用仿真时间
+      rolling_window: true  # 使用随机器人移动的滚动窗口局部地图
+      width: 3  # 局部代价地图宽度，单位 m
+      height: 3  # 局部代价地图高度，单位 m
+      resolution: 0.05  # 局部代价地图分辨率，每个栅格 0.05 m
+      robot_radius: 0.22  # 机器人半径，用圆形 footprint 近似机器人外形
+      plugins: ["voxel_layer", "inflation_layer"]  # 局部代价地图插件列表，先加入障碍物体素层再膨胀
+      inflation_layer:  # 障碍物膨胀层，让机器人与障碍物保持安全距离
+        plugin: "nav2_costmap_2d::InflationLayer"  # 使用 Nav2 的 InflationLayer 插件
+        cost_scaling_factor: 3.0  # 膨胀代价衰减速度，越大离障碍物稍远时代价下降越快
+        inflation_radius: 0.55  # 障碍物膨胀半径，单位 m
+      voxel_layer:  # 三维体素障碍物层，可处理 LaserScan 或 PointCloud2 障碍物
+        plugin: "nav2_costmap_2d::VoxelLayer"  # 使用 Nav2 的 VoxelLayer 插件
+        enabled: True  # 启用体素层
+        publish_voxel_map: True  # 是否发布三维体素调试地图，RViz 调试点云/障碍物时有用
+        origin_z: 0.0  # 体素地图 z 轴起始高度
+        z_resolution: 0.05  # z 轴每层体素高度，单位 m
+        z_voxels: 16  # z 轴体素层数，总高度约为 origin_z + z_resolution * z_voxels
+        max_obstacle_height: 2.0  # 可被标记为障碍物的最大高度
+        mark_threshold: 0  # 体素列被认为占用所需的最小标记数量
+        observation_sources: scan  # 当前体素层使用的观测源名称列表，这里只启用 scan
+        scan:  # 名为 scan 的局部障碍物观测源
+          topic: "/scan"  # 激光雷达话题
+          max_obstacle_height: 2.0  # 该观测源可标记障碍物的最大高度
+          clearing: True  # 使用该传感器数据清除自由空间
+          marking: True  # 使用该传感器数据标记障碍物
+          data_type: "LaserScan"  # 传感器数据类型为二维激光
+          raytrace_max_range: 3.0  # 清除自由空间的最大射线追踪距离
+          raytrace_min_range: 0.0  # 清除自由空间的最小射线追踪距离
+          obstacle_max_range: 2.5  # 标记障碍物的最大距离
+          obstacle_min_range: 0.0  # 标记障碍物的最小距离
+        # head_kinect2:  # 头部深度相机点云观测源，当前整段注释禁用
+        #   topic: "/kinect2/sd/points"  # 深度相机点云话题
+        #   sensor_frame: "kinect2_ir_optical_frame"  # 点云数据所在传感器坐标系
+        #   max_obstacle_height: 1.6  # 点云可标记障碍物的最大高度
+        #   min_obstacle_height: 0.3  # 点云可标记障碍物的最小高度，用于过滤地面
+        #   clearing: False  # 是否使用点云清除自由空间，False 可避免清除过强
+        #   marking: True  # 是否使用点云标记障碍物
+        #   data_type: "PointCloud2"  # 传感器数据类型为点云
+        #   raytrace_max_range: 3.0  # 点云清除自由空间的最大射线追踪距离
+        #   raytrace_min_range: 0.0  # 点云清除自由空间的最小射线追踪距离
+        #   obstacle_max_range: 2.5  # 点云标记障碍物的最大距离
+        #   obstacle_min_range: 0.0  # 点云标记障碍物的最小距离
+      static_layer:  # 静态地图层配置，当前没有加入 local plugins，因此一般不会实际生效
+        plugin: "nav2_costmap_2d::StaticLayer"  # 静态地图层插件，用于订阅 map_server 发布的地图
+        map_subscribe_transient_local: True  # 使用 transient local QoS 订阅地图，晚启动也能收到地图
+      always_send_full_costmap: True  # 发布完整代价地图而不是增量更新，RViz 显示更直观但带宽更高
 
-planner_server:
-  ros__parameters:
-    expected_planner_frequency: 20.0
-    use_sim_time: True
-    planner_plugins: ["GridBased"]
-    GridBased:
-      plugin: "nav2_navfn_planner/NavfnPlanner"
-      tolerance: 0.5
-      use_astar: false
-      allow_unknown: true
+global_costmap:  # 全局代价地图节点组，用于全局规划
+  global_costmap:  # global_costmap 具体节点命名空间
+    ros__parameters:  # global_costmap 参数入口
+      update_frequency: 1.0  # 全局代价地图更新频率，单位 Hz
+      publish_frequency: 1.0  # 全局代价地图发布频率，单位 Hz
+      global_frame: "map"  # 全局代价地图所在坐标系
+      robot_base_frame: "base_link"  # 机器人底盘坐标系
+      use_sim_time: True  # 使用仿真时间
+      robot_radius: 0.22  # 机器人半径，用于全局规划避障膨胀
+      resolution: 0.05  # 全局代价地图分辨率，每个栅格 0.05 m
+      track_unknown_space: true  # 是否保留未知区域，true 表示未知区域会被单独标记
+      plugins: ["static_layer", "obstacle_layer", "inflation_layer"]  # 全局代价地图插件列表
+      obstacle_layer:  # 动态障碍物层，使用传感器数据更新全局代价地图
+        plugin: "nav2_costmap_2d::ObstacleLayer"  # 使用二维障碍物层插件
+        enabled: True  # 启用障碍物层
+        observation_sources: scan  # 使用 scan 作为障碍物观测源
+        scan:  # 名为 scan 的全局障碍物观测源
+          topic: "/scan"  # 激光雷达话题
+          max_obstacle_height: 2.0  # 可标记障碍物的最大高度
+          clearing: True  # 使用激光清除自由空间
+          marking: True  # 使用激光标记障碍物
+          data_type: "LaserScan"  # 传感器数据类型为二维激光
+          raytrace_max_range: 3.0  # 清除自由空间的最大射线追踪距离
+          raytrace_min_range: 0.0  # 清除自由空间的最小射线追踪距离
+          obstacle_max_range: 2.5  # 标记障碍物的最大距离
+          obstacle_min_range: 0.0  # 标记障碍物的最小距离
+      static_layer:  # 静态地图层，来自 map_server 的已知地图
+        plugin: "nav2_costmap_2d::StaticLayer"  # 使用静态地图层插件
+        map_subscribe_transient_local: True  # 使用 transient local QoS 订阅地图
+      inflation_layer:  # 全局障碍物膨胀层
+        plugin: "nav2_costmap_2d::InflationLayer"  # 使用膨胀层插件
+        cost_scaling_factor: 3.0  # 膨胀代价衰减速度
+        inflation_radius: 0.55  # 障碍物膨胀半径，单位 m
+      always_send_full_costmap: True  # 发布完整全局代价地图，便于 RViz 显示
 
-smoother_server:
-  ros__parameters:
-    use_sim_time: True
-    smoother_plugins: ["simple_smoother"]
-    simple_smoother:
-      plugin: "nav2_smoother::SimpleSmoother"
-      tolerance: 1.0e-10
-      max_its: 1000
-      do_refinement: True
+map_server:  # 地图服务器，负责加载并发布静态地图
+  ros__parameters:  # map_server 参数入口
+    use_sim_time: True  # 使用仿真时间
+    yaml_filename: ""  # 地图 YAML 文件路径，当前由 launch 参数覆盖
 
-behavior_server:
-  ros__parameters:
-    costmap_topic: local_costmap/costmap_raw
-    footprint_topic: local_costmap/published_footprint
-    cycle_frequency: 10.0
-    behavior_plugins: ["spin", "backup", "drive_on_heading", "assisted_teleop", "wait"]
-    spin:
-      plugin: "nav2_behaviors/Spin"
-    backup:
-      plugin: "nav2_behaviors/BackUp"
-    drive_on_heading:
-      plugin: "nav2_behaviors/DriveOnHeading"
-    wait:
-      plugin: "nav2_behaviors/Wait"
-    assisted_teleop:
-      plugin: "nav2_behaviors/AssistedTeleop"
-    global_frame: "odom"
-    robot_base_frame: "base_link"
-    transform_tolerance: 0.1
-    use_sim_time: true
-    simulate_ahead_time: 2.0
-    max_rotational_vel: 1.0
-    min_rotational_vel: 0.4
-    rotational_acc_lim: 3.2
+map_saver:  # 地图保存节点，用于把 SLAM 地图保存成 pgm/yaml 文件
+  ros__parameters:  # map_saver 参数入口
+    use_sim_time: True  # 使用仿真时间
+    save_map_timeout: 5.0  # 保存地图服务调用的超时时间，单位 s
+    free_thresh_default: 0.25  # 保存地图时低于该占用概率认为是空闲
+    occupied_thresh_default: 0.65  # 保存地图时高于该占用概率认为是占用
+    map_subscribe_transient_local: True  # 使用 transient local QoS 订阅地图，确保能收到已发布地图
 
-robot_state_publisher:
-  ros__parameters:
-    use_sim_time: True
+planner_server:  # 全局规划器服务器，负责从当前位置规划到目标点的全局路径
+  ros__parameters:  # planner_server 参数入口
+    expected_planner_frequency: 20.0  # 期望全局规划器运行频率，低于该频率会报警告
+    use_sim_time: True  # 使用仿真时间
+    planner_plugins: ["GridBased"]  # 全局规划器插件列表，这里启用 GridBased
+    GridBased:  # 名为 GridBased 的全局规划器配置
+      plugin: "nav2_navfn_planner/NavfnPlanner"  # 使用 NavfnPlanner，类似经典栅格 Dijkstra 规划器
+      tolerance: 0.5  # 如果精确目标不可达，允许在目标附近该半径内找可达点
+      use_astar: false  # 是否使用 A*，false 表示使用 Dijkstra 风格搜索
+      allow_unknown: true  # 是否允许规划路径经过未知区域
 
-waypoint_follower:
-  ros__parameters:
-    use_sim_time: True
-    loop_rate: 20
-    stop_on_failure: false
-    waypoint_task_executor_plugin: "wait_at_waypoint"
-    wait_at_waypoint:
-      plugin: "nav2_waypoint_follower::WaitAtWaypoint"
-      enabled: True
-      waypoint_pause_duration: 200
+smoother_server:  # 路径平滑服务器，用于对全局路径进行平滑处理
+  ros__parameters:  # smoother_server 参数入口
+    use_sim_time: True  # 使用仿真时间
+    smoother_plugins: ["simple_smoother"]  # 路径平滑插件列表
+    simple_smoother:  # 简单路径平滑器配置
+      plugin: "nav2_smoother::SimpleSmoother"  # 使用 Nav2 简单平滑器插件
+      tolerance: 1.0e-10  # 平滑迭代收敛容差
+      max_its: 1000  # 最大平滑迭代次数
+      do_refinement: True  # 是否进行额外细化平滑
 
-velocity_smoother:
-  ros__parameters:
-    use_sim_time: True
-    smoothing_frequency: 20.0
-    scale_velocities: False
-    feedback: "OPEN_LOOP"
-    max_velocity: [0.35, 0.0, 1.5]
-    min_velocity: [-0.35, 0.0, -1.5]
-    max_accel: [2.5, 0.0, 4.0]
-    max_decel: [-2.5, 0.0, -4.0]
-    odom_topic: "/odom"
-    odom_duration: 0.1
-    deadband_velocity: [0.0, 0.0, 0.0]
-    velocity_timeout: 1.0
+behavior_server:  # 行为服务器，提供旋转、后退、等待等恢复行为
+  ros__parameters:  # behavior_server 参数入口
+    costmap_topic: local_costmap/costmap_raw  # 恢复行为使用的局部代价地图话题
+    footprint_topic: local_costmap/published_footprint  # 恢复行为使用的机器人 footprint 话题
+    cycle_frequency: 10.0  # 行为服务器执行频率，单位 Hz
+    behavior_plugins: ["spin", "backup", "drive_on_heading", "assisted_teleop", "wait"]  # 可用恢复行为插件列表
+    spin:  # 原地旋转行为配置
+      plugin: "nav2_behaviors/Spin"  # 使用 Spin 行为插件
+    backup:  # 后退行为配置
+      plugin: "nav2_behaviors/BackUp"  # 使用 BackUp 行为插件
+    drive_on_heading:  # 按指定方向直行行为配置
+      plugin: "nav2_behaviors/DriveOnHeading"  # 使用 DriveOnHeading 行为插件
+    wait:  # 等待行为配置
+      plugin: "nav2_behaviors/Wait"  # 使用 Wait 行为插件
+    assisted_teleop:  # 辅助遥操作行为配置
+      plugin: "nav2_behaviors/AssistedTeleop"  # 使用 AssistedTeleop 行为插件
+    global_frame: "odom"  # 恢复行为使用的全局参考坐标系，这里用 odom
+    robot_base_frame: "base_link"  # 恢复行为使用的机器人底盘坐标系
+    transform_tolerance: 0.1  # 恢复行为查询 TF 的时间容忍度
+    use_sim_time: true  # 使用仿真时间
+    simulate_ahead_time: 2.0  # 行为执行前向前仿真的时间，用于碰撞检查
+    max_rotational_vel: 1.0  # 恢复行为允许的最大角速度
+    min_rotational_vel: 0.4  # 恢复行为允许的最小角速度
+    rotational_acc_lim: 3.2  # 恢复行为允许的角加速度上限
+
+robot_state_publisher:  # 机器人状态发布节点，发布 URDF 中各 link 的 TF
+  ros__parameters:  # robot_state_publisher 参数入口
+    use_sim_time: True  # 使用仿真时间
+
+waypoint_follower:  # 航点跟随节点，用于按顺序执行多个导航点
+  ros__parameters:  # waypoint_follower 参数入口
+    use_sim_time: True  # 使用仿真时间
+    loop_rate: 20  # 航点跟随主循环频率，单位 Hz
+    stop_on_failure: false  # 单个航点失败时是否停止整个任务，false 表示继续后续航点
+    waypoint_task_executor_plugin: "wait_at_waypoint"  # 到达航点后执行的任务插件名称
+    wait_at_waypoint:  # 到达航点后等待的任务插件配置
+      plugin: "nav2_waypoint_follower::WaitAtWaypoint"  # 使用等待航点任务插件
+      enabled: True  # 启用到达航点后的等待任务
+      waypoint_pause_duration: 200  # 每个航点停留时间，单位 ms
+
+velocity_smoother:  # 速度平滑器，限制 cmd_vel 的加减速度变化
+  ros__parameters:  # velocity_smoother 参数入口
+    use_sim_time: True  # 使用仿真时间
+    smoothing_frequency: 20.0  # 速度平滑器输出频率，单位 Hz
+    scale_velocities: False  # 是否按比例缩放速度分量以满足限制
+    feedback: "OPEN_LOOP"  # 使用开环速度反馈，不依赖实时里程计反馈修正
+    max_velocity: [0.35, 0.0, 1.5]  # 最大速度 [vx, vy, vtheta]
+    min_velocity: [-0.35, 0.0, -1.5]  # 最小速度 [vx, vy, vtheta]，负 vx 允许倒车速度范围
+    max_accel: [2.5, 0.0, 4.0]  # 最大加速度 [x, y, theta]
+    max_decel: [-2.5, 0.0, -4.0]  # 最大减速度 [x, y, theta]
+    odom_topic: "/odom"  # 速度平滑器参考的里程计话题
+    odom_duration: 0.1  # 里程计数据有效时间窗口，单位 s
+    deadband_velocity: [0.0, 0.0, 0.0]  # 速度死区，小于该值的速度会被置零
+    velocity_timeout: 1.0  # 超过该时间没有收到速度命令就输出 0，单位 s

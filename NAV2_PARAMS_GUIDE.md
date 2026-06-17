@@ -1,5 +1,56 @@
 # Nav2 参数配置学习笔记
 
+## 0. 用 `rqt_reconfigure` 实时调参
+
+学习 Nav2 时，强烈建议配合 `rqt_reconfigure` 使用。它可以在导航运行过程中直接修改一部分动态参数，然后你在 RViz2 里立刻观察效果，比每次改 YAML、重新 build、重新 launch 快很多。
+
+启动导航后，另开一个终端：
+
+```bash
+cd ~/WorkSpace/ros2/ros2_ws
+source install/setup.bash
+ros2 run rqt_reconfigure rqt_reconfigure
+```
+
+如果系统提示找不到包，可以先安装：
+
+```bash
+sudo apt install ros-humble-rqt-reconfigure
+```
+
+打开后，可以重点看这些节点：
+
+```text
+/controller_server
+/local_costmap/local_costmap
+/global_costmap/global_costmap
+/velocity_smoother
+/planner_server
+/behavior_server
+```
+
+适合实时尝试的参数包括：
+
+```text
+DWB 局部规划器速度：max_vel_x、max_vel_theta、min_speed_theta
+DWB 轨迹评分权重：PathDist.scale、GoalDist.scale、RotateToGoal.scale
+目标容差：xy_goal_tolerance、yaw_goal_tolerance
+进度检查：required_movement_radius、movement_time_allowance
+代价地图频率：update_frequency、publish_frequency
+膨胀层：inflation_radius、cost_scaling_factor
+速度平滑器：max_velocity、max_accel、max_decel
+```
+
+推荐调参流程：
+
+1. 启动 `navigation.launch.py`。
+2. 在 RViz2 里用 `2D Pose Estimate` 给机器人设置初始位姿。
+3. 用 `Nav2 Goal` 给一个目标点。
+4. 打开 `rqt_reconfigure`，边调参数边观察机器人速度、路径、局部代价地图和是否触发恢复行为。
+5. 找到合适参数后，再把它们写回 `config/nav2_params.yaml`。
+
+注意：`rqt_reconfigure` 改的是当前运行中的参数，**不会自动保存到 YAML 文件**。所以它更适合用来试参数；真正想长期保留，还是要手动同步到 `nav2_params.yaml`。
+
 这份文档专门解释 `wpr_simulation2` 项目里的导航配置文件：
 
 ```text
@@ -924,4 +975,3 @@ base_footprint -> base_link 是否存在
 ```text
 Nav2 = 定位 AMCL + 地图 Costmap + 路径规划 Planner + 路径跟踪 Controller + 行为树 Navigator
 ```
-
