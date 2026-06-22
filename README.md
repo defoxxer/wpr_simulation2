@@ -619,6 +619,15 @@ ros2 action list | grep navigate_to_pose
 ros2 topic hz /kinect2/qhd/image_raw
 ```
 
+相机驱动里常见的图像相关话题如下。不同相机或仿真插件可能会在前面加命名空间，例如当前项目里常见的是 `/kinect2/qhd/image_raw`，但含义和下面这些基础话题一致。
+
+| 话题 | 消息含义 |
+|---|---|
+| `/image_raw` | 相机的原始图像数据，通常还没有做颜色转换或畸变校正 |
+| `/image_color` | 相机的彩色图像数据，常用于普通 RGB 图像处理 |
+| `/image_color_rect` | 畸变校正后的彩色图像数据，适合做视觉测量、目标定位等对几何精度更敏感的任务 |
+| `/camera_info` | 相机内参、畸变参数、图像尺寸等标定信息，常和图像话题配套使用 |
+
 查看原始图像：
 
 ```bash
