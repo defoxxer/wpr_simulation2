@@ -125,9 +125,10 @@ ros2 run wpr_simulation2 keyboard_vel_cmd
 | 7 | IMU 控制行为 | `demo_cpp/6_imu_behavior.cpp` | `ros2 run wpr_simulation2 6_imu_behavior` |
 | 8 | SLAM 建图 | `launch/slam.launch.py` | `ros2 launch wpr_simulation2 slam.launch.py` |
 | 9 | Nav2 导航 | `launch/navigation.launch.py`、`demo_cpp/demo_nav2_client.cpp` | `ros2 launch wpr_simulation2 navigation.launch.py` |
-| 10 | 图像处理 | `demo_cpp/9_cv_image.cpp`、`9_cv_hsv.cpp`、`9_cv_follow.cpp` | 先启动视觉场景，再运行对应节点 |
-| 11 | 点云和物体检测 | `demo_cpp/10_pc_data.cpp`、`10_pc_objects.cpp` | 先启动桌面/物体场景 |
-| 12 | 机械臂和抓取 | `demo_cpp/11_mani_ctrl.cpp`、`11_grab_object.cpp`、`12_fetch.cpp` | 先启动机械臂场景 |
+| 10 | 航点导航 | `launch/map_tools.launch.py`、`demo_cpp/8_waypoint_navigation_class.cpp` | `ros2 launch wpr_simulation2 map_tools.launch.py` |
+| 11 | 图像处理 | `demo_cpp/9_cv_image.cpp`、`9_cv_hsv.cpp`、`9_cv_follow.cpp` | 先启动视觉场景，再运行对应节点 |
+| 12 | 点云和物体检测 | `demo_cpp/10_pc_data.cpp`、`10_pc_objects.cpp` | 先启动桌面/物体场景 |
+| 13 | 机械臂和抓取 | `demo_cpp/11_mani_ctrl.cpp`、`11_grab_object.cpp`、`12_fetch.cpp` | 先启动机械臂场景 |
 
 ## 项目目录怎么读
 
@@ -168,6 +169,12 @@ Nav2 导航，要求已经有 `maps/map.yaml`：
 
 ```bash
 ros2 launch wpr_simulation2 navigation.launch.py
+```
+
+航点导航，要求已经有 `maps/map.yaml`，并配合 `wp_map_tools` 保存航点：
+
+```bash
+ros2 launch wpr_simulation2 map_tools.launch.py
 ```
 
 桌面物体/点云场景：
@@ -353,6 +360,256 @@ ros2 run wpr_simulation2 demo_nav2_client
 ```
 
 ![wpb_navigation pic](./media/wpb_navigation.png)
+
+## 航点导航
+
+航点导航是在 Nav2 单点导航的基础上再加一层“按名字管理目标点”的工具。Nav2 本身只认识目标位姿 `PoseStamped`，也就是地图坐标系 `map` 下的 `x、y、z、orientation`；而航点导航允许你先把多个目标点保存成名字，例如 `1`、`2`、`3`，之后程序只需要发送航点名，就能让机器人去对应位置。
+
+当前项目里航点导航主要涉及两部分：
+
+| 部分 | 作用 |
+|---|---|
+| `wp_map_tools` | 负责在 RViz 中添加、保存、加载、查询航点 |
+| `wpr_simulation2` | 负责启动仿真/Nav2，并提供航点导航示例程序 |
+
+### 1. 启动航点导航环境
+
+先确保已经有导航地图：
+
+```bash
+ls $(ros2 pkg prefix wpr_simulation2)/share/wpr_simulation2/maps
+```
+
+如果能看到 `map.yaml` 和 `map.pgm`，再启动航点导航环境：
+
+```bash
+cd ~/ros2_ws
+source install/setup.bash
+ros2 launch wpr_simulation2 map_tools.launch.py
+```
+
+这个 launch 会同时启动几类东西：
+
+| 启动项 | 作用 |
+|---|---|
+| `robocup_home.launch.py` | 启动 Gazebo 场景和机器人 |
+| `nav2_bringup` | 启动 AMCL、地图服务器、全局规划器、局部控制器、行为树导航等 Nav2 节点 |
+| `rviz2` | 显示地图、机器人、路径、航点工具 |
+| `wp_edit_node` | 加载/保存航点，并提供按名字查询航点坐标的服务 |
+| `wp_navi_server` | 接收航点名，查询航点坐标，再调用 Nav2 的 `/navigate_to_pose` action |
+
+如果想选择局部控制器，也可以这样启动：
+
+```bash
+ros2 launch wpr_simulation2 map_tools.launch.py local_planner:=mppi
+ros2 launch wpr_simulation2 map_tools.launch.py local_planner:=dwb
+```
+
+### 2. 创建和保存航点
+
+在 RViz 中设置机器人初始位姿后，可以使用 MapTools 的 `Add Waypoint` 工具在地图上添加航点。航点添加后，`wp_edit_node` 会把它们保存在内存里。
+
+添加完航点后，另开一个终端保存：
+
+```bash
+cd ~/ros2_ws
+source install/setup.bash
+ros2 run wp_map_tools wp_saver
+```
+
+默认保存位置是：
+
+```text
+~/waypoints.yaml
+```
+
+也就是当前电脑上的：
+
+```text
+/home/aa/waypoints.yaml
+```
+
+也可以手动指定保存路径：
+
+```bash
+ros2 run wp_map_tools wp_saver -f /home/aa/waypoints.yaml
+```
+
+`waypoints.yaml` 的内容大致长这样：
+
+```yaml
+Waypoints_Num: 3
+Waypoint_1:
+  Type: Waypoint
+  Name: 1
+  Pos_x: -0.115867
+  Pos_y: 3.23078
+  Pos_z: 0
+  Ori_x: 0
+  Ori_y: 0
+  Ori_z: -0.0143841
+  Ori_w: 0.999896
+Waypoint_2:
+  Type: Waypoint
+  Name: 2
+  Pos_x: 3.69157
+  Pos_y: -1.65048
+  Pos_z: 0
+  Ori_x: 0
+  Ori_y: 0
+  Ori_z: 0.999978
+  Ori_w: 0.00657074
+```
+
+这里最重要的是 `Name` 和 `Pose`。`Name` 是程序发出去的航点名字；`Pos_x/Pos_y/Ori_z/Ori_w` 等字段是导航真正需要的地图坐标和朝向。
+
+### 3. 单个航点导航
+
+如果只想让机器人去某一个航点，可以运行 `wp_map_tools` 自带的测试程序：
+
+```bash
+ros2 run wp_map_tools demo_navi_waypoint 1
+```
+
+这里的 `1` 是航点名，不是数组下标。如果你的 `waypoints.yaml` 里有 `Name: kitchen`，也可以这样发：
+
+```bash
+ros2 run wp_map_tools demo_navi_waypoint kitchen
+```
+
+它内部只是发布一个字符串到 `/waterplus/navi_waypoint`：
+
+```text
+航点名 "1" -> /waterplus/navi_waypoint
+```
+
+### 4. 一次跑完所有航点
+
+当前项目里的 `8_waypoint_navigation_class` 已经改成了“自动读取 `waypoints.yaml` 并依次导航所有航点”的版本。
+
+运行：
+
+```bash
+cd ~/ros2_ws
+source install/setup.bash
+ros2 run wpr_simulation2 8_waypoint_navigation_class
+```
+
+默认读取：
+
+```text
+~/waypoints.yaml
+```
+
+如果想指定其他航点文件：
+
+```bash
+ros2 run wpr_simulation2 8_waypoint_navigation_class --ros-args -p waypoints_file:=/home/aa/waypoints.yaml
+```
+
+它的核心逻辑在 `demo_cpp/8_waypoint_navigation_class.cpp`：
+
+```text
+读取 waypoints.yaml
+    |
+    v
+提取 Waypoint_1、Waypoint_2、Waypoint_3... 中的 Name
+    |
+    v
+发布第 1 个航点名到 /waterplus/navi_waypoint
+    |
+    v
+收到 /waterplus/navi_result = "navi done"
+    |
+    v
+发布下一个航点名
+    |
+    v
+全部完成后退出
+```
+
+注意：这个示例并不是直接把所有 `Pose` 发给 Nav2。它只负责按顺序发航点名；真正的坐标查询和 Nav2 action 调用仍然由 `wp_map_tools` 的节点完成。
+
+### 5. 运行原理
+
+完整通信链路如下：
+
+```text
+8_waypoint_navigation_class
+    |
+    | 读取 ~/waypoints.yaml，只取出航点 Name
+    v
+/waterplus/navi_waypoint
+    |
+    | std_msgs/msg/String，例如 "1"
+    v
+wp_navi_server
+    |
+    | 调用服务：/waterplus/get_waypoint_name
+    v
+wp_edit_node
+    |
+    | 从内存中的航点列表查找 Name 对应的 Pose
+    v
+wp_navi_server
+    |
+    | 调用 Nav2 action：/navigate_to_pose
+    v
+Nav2
+    |
+    | 规划路径、局部避障、发布 /cmd_vel
+    v
+Gazebo 中的机器人运动
+```
+
+这里有一个容易混淆的点：`waypoints.yaml` 实际上被读了两次，但用途不同。
+
+| 读取者 | 读取目的 |
+|---|---|
+| `wp_edit_node` | 读取完整航点坐标，提供 `/waterplus/get_waypoint_name` 查询服务 |
+| `8_waypoint_navigation_class` | 只读取航点名字，决定导航顺序 |
+
+所以如果你修改了 `~/waypoints.yaml`，建议重新启动 `map_tools.launch.py`，让 `wp_edit_node` 重新加载航点文件；也重新运行 `8_waypoint_navigation_class`，让顺序导航程序重新读取航点名字。
+
+### 6. 常用检查命令
+
+检查航点文件是否存在：
+
+```bash
+ls -l ~/waypoints.yaml
+```
+
+查看航点导航相关话题：
+
+```bash
+ros2 topic list | grep waterplus
+```
+
+手动监听导航结果：
+
+```bash
+ros2 topic echo /waterplus/navi_result
+```
+
+手动发布一个航点名：
+
+```bash
+ros2 topic pub /waterplus/navi_waypoint std_msgs/msg/String "{data: '1'}" --once
+```
+
+查看查询航点的服务是否存在：
+
+```bash
+ros2 service list | grep waypoint
+```
+
+查看 Nav2 action 是否已经启动：
+
+```bash
+ros2 action list | grep navigate_to_pose
+```
+
+如果 `wp_navi_server` 一直打印 `Waiting for the action server to be available...`，说明它还没等到 Nav2 的 `/navigate_to_pose` action。通常要检查 Nav2 是否启动成功、地图是否存在、`map_tools.launch.py` 是否正确加载了局部控制器参数。
 
 ## 视觉和点云
 

@@ -24,6 +24,7 @@ find_package(OpenCV REQUIRED)
 find_package(pcl_conversions REQUIRED)
 find_package(pcl_ros REQUIRED)
 find_package(visualization_msgs REQUIRED)
+find_package(yaml-cpp REQUIRED)
 
 find_package(rosidl_default_generators REQUIRED)
 rosidl_generate_interfaces(${PROJECT_NAME}
@@ -118,6 +119,7 @@ add_executable(8_waypoint_navigation_class demo_cpp/8_waypoint_navigation_class.
 ament_target_dependencies(8_waypoint_navigation_class
 "rclcpp" "std_msgs"
 )
+target_link_libraries(8_waypoint_navigation_class "yaml-cpp")
 
 add_executable(9_cv_image demo_cpp/9_cv_image.cpp)
 ament_target_dependencies(9_cv_image 
