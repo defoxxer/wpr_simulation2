@@ -114,6 +114,11 @@ ament_target_dependencies(8_waypoint_navigation
 "rclcpp" "std_msgs"
 )
 
+add_executable(8_waypoint_navigation_class demo_cpp/8_waypoint_navigation_class.cpp)
+ament_target_dependencies(8_waypoint_navigation_class
+"rclcpp" "std_msgs"
+)
+
 add_executable(9_cv_image demo_cpp/9_cv_image.cpp)
 ament_target_dependencies(9_cv_image 
 "rclcpp" "sensor_msgs" "sensor_msgs" "cv_bridge" "image_transport" "OpenCV"
@@ -196,7 +201,7 @@ install(
     4_velocity_command 
     5_lidar_data 5_lidar_behavior 
     6_imu_data 6_imu_behavior 
-    8_waypoint_navigation 
+    8_waypoint_navigation 8_waypoint_navigation_class
     9_cv_image 9_cv_hsv 9_cv_follow 9_cv_face_detect
     10_pc_data 10_pc_objects 
     11_mani_ctrl 11_grab_object
